@@ -58,9 +58,15 @@ const HomePage = () => {
     return () => controller.abort();
   }, [dropoff, mapboxToken]);
 
-  const handleSeePrices = async () => {
+  const handleRequestRide = async () => {
     if (!pickup || !dropoff || !pickupLocation || !dropoffLocation) {
       alert("Please enter both pickup and dropoff locations.");
+      return;
+    }
+
+    const token = localStorage.getItem("token");
+    if (!token) {
+      navigate("/login");
       return;
     }
 
@@ -71,12 +77,10 @@ const HomePage = () => {
         pickupCoords: pickupLocation,
         dropoffCoords: dropoffLocation,
         time: "Now",
-        rider: "For me",
         additionalStops: [],
-      });
+      }, { headers: { Authorization: `Bearer ${token}` } });
 
-      console.log("Ride saved from homepage:", res.data);
-      navigate("/ride-options", { state: res.data }); // Navigate to next screen with ride info
+      alert(`Ride request saved. Reference: ${res.data._id}`);
     } catch (err) {
       console.error("Error saving ride from homepage:", err);
       alert("Something went wrong. Try again.");
@@ -181,9 +185,9 @@ const HomePage = () => {
                   <Button
                     variant="default"
                     className="bg-black hover:bg-gray-800 text-white"
-                    onClick={handleSeePrices}
+                    onClick={handleRequestRide}
                   >
-                    See prices
+                    Request ride
                   </Button>
                   <Link to="/login" className="text-black hover:text-gray-700 py-2 flex items-center">
                     Log in to see your recent activity

@@ -13,7 +13,13 @@ const rideSchema = new mongoose.Schema(
       enum: ["requested", "in-progress", "completed", "cancelled"],
       default: "requested",
     },
-    driverId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    driverId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required() {
+        return this.status === "in-progress" || this.status === "completed";
+      },
+    },
     customerId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     area: { type: String }
   },

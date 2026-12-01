@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Search, ChevronDown, Clock, User, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,6 +13,7 @@ import RideNavbar from "@/components/RideNavbar";
 import axios from 'axios';
 
 const RidePage = () => {
+  const navigate = useNavigate();
   const [pickup, setPickup] = useState("");
   const [dropoff, setDropoff] = useState("");
   const [additionalStops, setAdditionalStops] = useState<string[]>([]);
@@ -105,7 +107,7 @@ const RidePage = () => {
   }, [dropoff, mapboxToken]);
   
 
-  const handleAddressSearch = async () => {
+  const handleRequestRide = async () => {
     if (!pickup || !dropoff) {
       toast({
         title: "Missing information",
@@ -114,6 +116,12 @@ const RidePage = () => {
       });
       return;
     }
+    const token = localStorage.getItem("token");
+    if (!token) {
+      navigate("/login");
+      return;
+    }
+
     try {
       const res = await axios.post("http://localhost:3000/api/rides", {
         pickup,
@@ -121,23 +129,21 @@ const RidePage = () => {
         pickupCoords: pickupLocation,
         dropoffCoords: dropoffLocation,
         time: pickupTime,
-        rider: selectedRider,
         additionalStops,
-      });
+      }, { headers: { Authorization: `Bearer ${token}` } });
 
-    toast({
-      title: "Searching for rides",
-      description: "Finding the best options for your trip",
-    });
-    console.log("Ride saved:", res.data);
-  } catch (err) {
-    toast({
-      title: "Request failed",
-      description: "Something went wrong. Please try again.",
-      variant: "destructive",
-    });
-  }
-};
+      toast({
+        title: "Ride request saved",
+        description: `Reference: ${res.data._id}`,
+      });
+    } catch (err) {
+      toast({
+        title: "Request failed",
+        description: "Something went wrong. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
 
   const handleAddStop = () => {
     if (additionalStops.length < 3) {
@@ -356,11 +362,11 @@ const RidePage = () => {
 
             <Button
               className="w-full bg-black hover:bg-zinc-900 text-white p-3 font-semibold rounded-lg transition shadow-md"
-              onClick={handleAddressSearch}
+              onClick={handleRequestRide}
               disabled={!pickup || !dropoff}
             >
               <Search className="h-5 w-5 mr-2" />
-              Search
+              Request ride
             </Button>
           </div>
         </div>
